@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>แดชบอร์ดรวม · California Airbnb</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- jsPDF + html2canvas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-dot"></div>
+      <div class="sidebar-title">
+        ข้อมูลที่พัก California
+        <span class="sidebar-subtitle">Clean Dataset</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">เมนูหลัก</div>
+      <a href="index.html" class="nav-link active">
+        <span class="icon">📊</span>
+        <span>แดชบอร์ดรวม</span>
+      </a>
+      <a href="listings.html" class="nav-link">
+        <span class="icon">🏨</span>
+        <span>จำนวนที่พักตามเมือง</span>
+      </a>
+      <a href="ratings.html" class="nav-link">
+        <span class="icon">⭐</span>
+        <span>เรทติ้งของที่พักตามเมือง</span>
+      </a>
+
+      <div class="nav-label">ข้อมูลเพิ่มเติม</div>
+      <a href="creators.html" class="nav-link">
+        <span class="icon">👥</span>
+        <span>คณะผู้จัดทำ</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      แดชบอร์ดรวม: กราฟและตารางสรุปทั้งจำนวนที่พักและเรทติ้ง
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content">
+    <header class="top-header">
+      <h1>แดชบอร์ดรวมข้อมูลที่พัก California</h1>
+      <p class="top-desc">
+        หน้านี้แสดงภาพรวมทั้ง <strong>จำนวนที่พัก</strong> และ <strong>เรทติ้ง</strong> ของแต่ละเมือง
+        พร้อมตัวกรองปีข้อมูล และสามารถส่งออกเป็น PDF สำหรับแนบรายงานได้
+      </p>
+    </header>
+
+    <!-- ▼▼ ทั้งหมดในกล่องนี้จะถูกส่งออกเป็น PDF ▼▼ -->
+    <div id="exportAreaOverview">
+
+      <!-- การ์ด KPI รวม -->
+      <section class="card">
+        <div class="card-header-row">
+          <div>
+            <h2>ภาพรวมชุดข้อมูล (Summary)</h2>
+            <div class="filter-row">
+              <label for="yearFilterOverview">เลือกปีข้อมูล:</label>
+              <select id="yearFilterOverview">
+                <option value="all">ทุกปี (รวม)</option>
+                <option value="2023">ปี 2023</option>
+                <option value="2024">ปี 2024</option>
+              </select>
+            </div>
+          </div>
+          <!-- ปุ่มนี้จะไม่ติดไปใน PDF -->
+          <button id="btnExportPdfOverview" class="btn-primary">
+            ส่งออก PDF (รวมที่พัก + เรทติ้ง)
+          </button>
+        </div>
+
+        <!-- แถบ KPI (เหลือแค่จำนวนที่พักทั้งหมด & รีวิวรวม) -->
+        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;font-size:13px;">
+          <div style="flex:1;min-width:180px;">
+            รวมที่พักทั้งหมด: <strong id="kpiTotalListingsAll">45,177</strong>
+          </div>
+          <div style="flex:1;min-width:180px;">
+            รีวิวรวมทั้งหมด: <strong id="kpiTotalReviewsAll">2,337,523</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- การ์ดกราฟรวม -->
+      <section class="card">
+        <h2>กราฟเปรียบเทียบจำนวนที่พักและเรทติ้งตามเมือง</h2>
+        <div class="chart-container" style="height:260px;margin-bottom:12px;">
+          <canvas id="overviewListingsChart"></canvas>
+        </div>
+        <div class="chart-container" style="height:260px;">
+          <canvas id="overviewRatingsChart"></canvas>
+        </div>
+      </section>
+
+      <!-- การ์ดตารางรวม -->
+      <section class="card">
+        <h2>ตารางสรุปจำนวนที่พักตามเมือง</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>ลำดับ</th>
+                <th>เมือง (City)</th>
+                <th>จำนวนที่พัก (listings)</th>
+                <th>จำนวนรีวิวรวม (total_reviews)</th>
+                <th>ราคาเฉลี่ยต่อคืน (avg_price)</th>
+              </tr>
+            </thead>
+            <tbody id="overviewListingsTableBody">
+              <!-- JS จะใส่ข้อมูลให้ -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>ตารางสรุปเรทติ้งตามเมือง</h2>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>ลำดับ</th>
+                <th>เมือง (City)</th>
+                <th>คะแนนรีวิวเฉลี่ย (avg_rating)</th>
+                <th>เปอร์เซ็นต์เรทติ้ง (rating_percent)</th>
+                <th>จำนวนรีวิวรวม (total_reviews)</th>
+              </tr>
+            </thead>
+            <tbody id="overviewRatingsTableBody">
+              <!-- JS จะใส่ข้อมูลให้ -->
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+    <!-- ▲▲ จบส่วนส่งออก PDF ▲▲ -->
+
+  </main>
+
+</div>
+
+<script>
+  // ---------- ข้อมูลสรุปรวม (ใช้แค่จำนวนที่พักทั้งหมดและรีวิวรวม) ----------
+  const summaryAll = {
+    total_listings: 45177,
+    total_reviews_all: 2337523
+  };
+
+  // ใส่ KPI ค่ารวม
+  document.getElementById('kpiTotalListingsAll').textContent =
+    summaryAll.total_listings.toLocaleString();
+  document.getElementById('kpiTotalReviewsAll').textContent =
+    summaryAll.total_reviews_all.toLocaleString();
+
+  // ---------- ข้อมูลจำนวนที่พักเหมือนหน้า listings ----------
+  const listingsDataByYear = {
+    all: [
+      { city: 'los-angeles', listings: 25857, total_reviews: 1114372, avg_price: 261.57 },
+      { city: 'san-diego', listings: 6480, total_reviews: 447653, avg_price: 276.19 },
+      { city: 'san-francisco', listings: 4431, total_reviews: 263858, avg_price: 253.62 },
+      { city: 'santa-clara-county', listings: 3226, total_reviews: 139723, avg_price: 207.64 },
+      { city: 'oakland', listings: 1995, total_reviews: 104824, avg_price: 156.35 },
+      { city: 'san-mateo-county', listings: 1949, total_reviews: 129337, avg_price: 242.82 },
+      { city: 'santa-cruz-county', listings: 1115, total_reviews: 120480, avg_price: 297.31 },
+      { city: 'pacific-grove', listings: 124, total_reviews: 17276, avg_price: 296.95 }
+    ],
+    "2023": [
+      { city: 'los-angeles', listings: 20000, total_reviews: 900000, avg_price: 255.00 },
+      { city: 'san-diego', listings: 5000, total_reviews: 350000, avg_price: 270.00 },
+      { city: 'san-francisco', listings: 3500, total_reviews: 200000, avg_price: 250.00 },
+      { city: 'santa-clara-county', listings: 2500, total_reviews: 110000, avg_price: 205.00 }
+    ],
+    "2024": [
+      { city: 'los-angeles', listings: 5857, total_reviews: 214372, avg_price: 270.00 },
+      { city: 'san-diego', listings: 1480, total_reviews: 97653, avg_price: 280.00 },
+      { city: 'san-francisco', listings: 931, total_reviews: 63858, avg_price: 260.00 }
+    ]
+  };
+
+  // ---------- ข้อมูลเรทติ้งเหมือนหน้า ratings ----------
+  const ratingsDataByYear = {
+    all: [
+      { city: 'santa-cruz-county', avg_rating: 4.36, rating_percent: 87.29, total_reviews: 120480 },
+      { city: 'pacific-grove', avg_rating: 4.31, rating_percent: 86.17, total_reviews: 17276 },
+      { city: 'san-diego', avg_rating: 4.12, rating_percent: 82.38, total_reviews: 447653 },
+      { city: 'san-mateo-county', avg_rating: 4.05, rating_percent: 81.10, total_reviews: 129337 },
+      { city: 'san-francisco', avg_rating: 3.98, rating_percent: 79.56, total_reviews: 263858 },
+      { city: 'oakland', avg_rating: 3.96, rating_percent: 79.28, total_reviews: 104824 },
+      { city: 'santa-clara-county', avg_rating: 3.76, rating_percent: 75.20, total_reviews: 139723 },
+      { city: 'los-angeles', avg_rating: 3.59, rating_percent: 71.83, total_reviews: 1114372 }
+    ],
+    "2023": [
+      { city: 'santa-cruz-county', avg_rating: 4.30, rating_percent: 86.00, total_reviews: 100000 },
+      { city: 'pacific-grove', avg_rating: 4.25, rating_percent: 85.00, total_reviews: 15000 },
+      { city: 'los-angeles', avg_rating: 3.70, rating_percent: 74.00, total_reviews: 900000 }
+    ],
+    "2024": [
+      { city: 'san-diego', avg_rating: 4.20, rating_percent: 84.00, total_reviews: 100000 },
+      { city: 'san-francisco', avg_rating: 4.05, rating_percent: 81.00, total_reviews: 80000 },
+      { city: 'oakland', avg_rating: 4.00, rating_percent: 80.00, total_reviews: 50000 }
+    ]
+  };
+
+  // ---------- สร้างกราฟ ----------
+  const overviewListingsCtx = document.getElementById('overviewListingsChart');
+  const overviewRatingsCtx = document.getElementById('overviewRatingsChart');
+
+  const overviewListingsChart = new Chart(overviewListingsCtx, {
+    type: 'bar',
+    data: { labels: [], datasets: [{ label: 'จำนวนที่พัก (รายการ)', data: [] }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { ticks: { color: '#e5e7eb', font: { size: 11 } } },
+        y: { beginAtZero: true, ticks: { color: '#e5e7eb' } }
+      },
+      plugins: {
+        legend: { labels: { color: '#e5e7eb' } },
+        title: {
+          display: true,
+          text: 'จำนวนที่พักตามเมือง',
+          color: '#e5e7eb',
+          font: { size: 14 }
+        }
+      }
+    }
+  });
+
+  const overviewRatingsChart = new Chart(overviewRatingsCtx, {
+    type: 'bar',
+    data: { labels: [], datasets: [{ label: 'เปอร์เซ็นต์เรทติ้ง (%)', data: [] }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { ticks: { color: '#e5e7eb', font: { size: 11 } } },
+        y: { beginAtZero: true, max: 100, ticks: { color: '#e5e7eb' } }
+      },
+      plugins: {
+        legend: { labels: { color: '#e5e7eb' } },
+        title: {
+          display: true,
+          text: 'เปอร์เซ็นต์เรทติ้งของที่พักตามเมือง',
+          color: '#e5e7eb',
+          font: { size: 14 }
+        }
+      }
+    }
+  });
+
+  const overviewListingsTableBody = document.getElementById('overviewListingsTableBody');
+  const overviewRatingsTableBody = document.getElementById('overviewRatingsTableBody');
+  const yearFilterOverview = document.getElementById('yearFilterOverview');
+
+  function renderOverview(yearKey) {
+    const listingsSet = listingsDataByYear[yearKey] || listingsDataByYear.all;
+    const ratingsSet  = ratingsDataByYear[yearKey] || ratingsDataByYear.all;
+
+    // อัปเดตกราฟจำนวนที่พัก
+    overviewListingsChart.data.labels = listingsSet.map(d => d.city);
+    overviewListingsChart.data.datasets[0].data = listingsSet.map(d => d.listings);
+    overviewListingsChart.options.plugins.title.text =
+      yearKey === 'all'
+        ? 'จำนวนที่พักตามเมือง (ทุกปีรวม)'
+        : `จำนวนที่พักตามเมือง – ปี ${yearKey}`;
+    overviewListingsChart.update();
+
+    // อัปเดตกราฟเรทติ้ง
+    overviewRatingsChart.data.labels = ratingsSet.map(d => d.city);
+    overviewRatingsChart.data.datasets[0].data = ratingsSet.map(d => d.rating_percent);
+    overviewRatingsChart.options.plugins.title.text =
+      yearKey === 'all'
+        ? 'เปอร์เซ็นต์เรทติ้งของที่พักตามเมือง (ทุกปีรวม)'
+        : `เปอร์เซ็นต์เรทติ้งของที่พักตามเมือง – ปี ${yearKey}`;
+    overviewRatingsChart.update();
+
+    // ตารางจำนวนที่พัก
+    overviewListingsTableBody.innerHTML = '';
+    listingsSet.forEach((d, idx) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td>${d.city}</td>
+        <td>${d.listings.toLocaleString()}</td>
+        <td>${d.total_reviews.toLocaleString()}</td>
+        <td>${d.avg_price.toFixed(2)}</td>
+      `;
+      overviewListingsTableBody.appendChild(tr);
+    });
+
+    // ตารางเรทติ้ง
+    overviewRatingsTableBody.innerHTML = '';
+    ratingsSet.forEach((d, idx) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td>${d.city}</td>
+        <td>${d.avg_rating.toFixed(2)}</td>
+        <td>${d.rating_percent.toFixed(2)}%</td>
+        <td>${d.total_reviews.toLocaleString()}</td>
+      `;
+      overviewRatingsTableBody.appendChild(tr);
+    });
+  }
+
+  // โหลดครั้งแรก
+  renderOverview('all');
+
+  // เปลี่ยนปี
+  yearFilterOverview.addEventListener('change', () => {
+    renderOverview(yearFilterOverview.value);
+  });
+
+  // ---------- ส่งออก PDF A4 แนวตั้ง รวมทั้งกราฟและตาราง ----------
+  const btnExportPdfOverview = document.getElementById('btnExportPdfOverview');
+  btnExportPdfOverview.addEventListener('click', async () => {
+    const { jsPDF } = window.jspdf;
+    const exportArea = document.getElementById('exportAreaOverview');
+
+    const canvas = await html2canvas(exportArea, {
+      backgroundColor: '#020617',
+      scale: 2,
+      // ไม่ให้ปุ่มส่งออกติดไปใน PDF
+      ignoreElements: (element) => element.id === 'btnExportPdfOverview'
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('portrait', 'mm', 'a4');
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    const margin = 8;
+    const availableWidth = pageWidth - margin * 2;
+    const availableHeight = pageHeight - margin * 2;
+
+    let imgWidth = availableWidth;
+    let imgHeight = canvas.height * imgWidth / canvas.width;
+
+    if (imgHeight > availableHeight) {
+      const ratio = availableHeight / imgHeight;
+      imgHeight = availableHeight;
+      imgWidth = imgWidth * ratio;
+    }
+
+    const x = (pageWidth - imgWidth) / 2;
+    const y = (pageHeight - imgHeight) / 2;
+
+    pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
+    pdf.save('overview_listings_ratings_A4_portrait.pdf');
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>เรทติ้งของที่พักตามเมือง · California Airbnb</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- jsPDF + html2canvas -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-dot"></div>
+      <div class="sidebar-title">
+        ข้อมูลที่พัก California
+        <span class="sidebar-subtitle">Clean Dataset</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">เมนูหลัก</div>
+      <a href="index.html" class="nav-link">
+        <span class="icon">🏠</span>
+        <span>หน้าแรก</span>
+      </a>
+      <a href="listings.html" class="nav-link">
+        <span class="icon">📊</span>
+        <span>จำนวนที่พักตามเมือง</span>
+      </a>
+      <a href="ratings.html" class="nav-link active">
+        <span class="icon">⭐</span>
+        <span>เรทติ้งของที่พักตามเมือง</span>
+      </a>
+
+      <div class="nav-label">ข้อมูลเพิ่มเติม</div>
+      <a href="creators.html" class="nav-link">
+        <span class="icon">👥</span>
+        <span>คณะผู้จัดทำ</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      เลือกดูเรทติ้งในแต่ละปี และส่งออก PDF สำหรับแนบรายงาน
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content">
+    <header class="top-header">
+      <h1>เรทติ้งและความพึงพอใจของที่พักตามเมือง</h1>
+      <p class="top-desc">
+        ตารางและกราฟนี้สรุปคะแนนรีวิวเฉลี่ย (0–5) และเปอร์เซ็นต์ความพึงพอใจของแต่ละเมือง จากข้อมูลที่ทำความสะอาดแล้ว
+      </p>
+    </header>
+
+    <section class="card">
+      <div class="card-header-row">
+        <div>
+          <h2>สรุปเรทติ้งต่อเมือง</h2>
+          <div class="filter-row">
+            <label for="yearFilterRatings">เลือกปีข้อมูล:</label>
+            <select id="yearFilterRatings">
+              <option value="all">ทุกปี (รวม)</option>
+              <option value="2023">ปี 2023</option>
+              <option value="2024">ปี 2024</option>
+            </select>
+          </div>
+        </div>
+        <!-- ปุ่มนี้จะไม่ติดไปใน PDF -->
+        <button id="btnExportPdfRatings" class="btn-primary">
+          ส่งออก PDF (กราฟ + ตาราง)
+        </button>
+      </div>
+
+      <!-- ส่วนที่ต้องการส่งออก PDF -->
+      <div id="exportAreaRatings">
+        <div class="chart-container" style="height:260px;">
+          <canvas id="ratingsChart"></canvas>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>ลำดับ</th>
+                <th>เมือง (City)</th>
+                <th>คะแนนรีวิวเฉลี่ย (avg_rating)</th>
+                <th>เปอร์เซ็นต์เรทติ้ง (rating_percent)</th>
+                <th>จำนวนรีวิวรวม (total_reviews)</th>
+              </tr>
+            </thead>
+            <tbody id="ratingsTableBody">
+              <!-- JS จะเขียนข้อมูลให้ -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <p class="note">
+        *ค่าเปอร์เซ็นต์คำนวณจากสูตร: <code>rating_percent = avg_rating / 5 × 100</code><br>
+        *ตัวเลขด้านล่างเป็นตัวอย่าง สามารถแก้ให้ตรงกับข้อมูลจริงได้
+      </p>
+    </section>
+  </main>
+
+</div>
+
+<script>
+  // ----------------- ข้อมูลตัวอย่างเรทติ้ง แยกตามปี -----------------
+  const ratingsDataByYear = {
+    all: [
+      { city: 'santa-cruz-county', avg_rating: 4.36, rating_percent: 87.29, total_reviews: 120480 },
+      { city: 'pacific-grove', avg_rating: 4.31, rating_percent: 86.17, total_reviews: 17276 },
+      { city: 'san-diego', avg_rating: 4.12, rating_percent: 82.38, total_reviews: 447653 },
+      { city: 'san-mateo-county', avg_rating: 4.05, rating_percent: 81.10, total_reviews: 129337 },
+      { city: 'san-francisco', avg_rating: 3.98, rating_percent: 79.56, total_reviews: 263858 },
+      { city: 'oakland', avg_rating: 3.96, rating_percent: 79.28, total_reviews: 104824 },
+      { city: 'santa-clara-county', avg_rating: 3.76, rating_percent: 75.20, total_reviews: 139723 },
+      { city: 'los-angeles', avg_rating: 3.59, rating_percent: 71.83, total_reviews: 1114372 }
+    ],
+    "2023": [
+      { city: 'santa-cruz-county', avg_rating: 4.30, rating_percent: 86.00, total_reviews: 100000 },
+      { city: 'pacific-grove', avg_rating: 4.25, rating_percent: 85.00, total_reviews: 15000 },
+      { city: 'los-angeles', avg_rating: 3.70, rating_percent: 74.00, total_reviews: 900000 }
+    ],
+    "2024": [
+      { city: 'san-diego', avg_rating: 4.20, rating_percent: 84.00, total_reviews: 100000 },
+      { city: 'san-francisco', avg_rating: 4.05, rating_percent: 81.00, total_reviews: 80000 },
+      { city: 'oakland', avg_rating: 4.00, rating_percent: 80.00, total_reviews: 50000 }
+    ]
+  };
+
+  const ratingsCtx = document.getElementById('ratingsChart');
+  const ratingsTableBody = document.getElementById('ratingsTableBody');
+  const yearFilterRatings = document.getElementById('yearFilterRatings');
+
+  const ratingsChart = new Chart(ratingsCtx, {
+    type: 'bar',
+    data: {
+      labels: [],
+      datasets: [{
+        label: 'เปอร์เซ็นต์เรทติ้ง (%)',
+        data: []
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          ticks: { color: '#e5e7eb', font: { size: 11 } }
+        },
+        y: {
+          beginAtZero: true,
+          max: 100,
+          ticks: { color: '#e5e7eb' }
+        }
+      },
+      plugins: {
+        legend: {
+          labels: { color: '#e5e7eb' }
+        },
+        title: {
+          display: true,
+          text: 'เปอร์เซ็นต์เรทติ้งของที่พักตามเมือง',
+          color: '#e5e7eb',
+          font: { size: 14 }
+        }
+      }
+    }
+  });
+
+  function renderRatings(yearKey) {
+    const dataset = ratingsDataByYear[yearKey] || ratingsDataByYear.all;
+
+    const labels = dataset.map(d => d.city);
+    const data = dataset.map(d => d.rating_percent);
+
+    ratingsChart.data.labels = labels;
+    ratingsChart.data.datasets[0].data = data;
+    ratingsChart.options.plugins.title.text =
+      yearKey === 'all'
+        ? 'เปอร์เซ็นต์เรทติ้งของที่พักตามเมือง (ทุกปีรวม)'
+        : `เปอร์เซ็นต์เรทติ้งของที่พักตามเมือง – ปี ${yearKey}`;
+    ratingsChart.update();
+
+    ratingsTableBody.innerHTML = '';
+    dataset.forEach((d, idx) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${idx + 1}</td>
+        <td>${d.city}</td>
+        <td>${d.avg_rating.toFixed(2)}</td>
+        <td>${d.rating_percent.toFixed(2)}%</td>
+        <td>${d.total_reviews.toLocaleString()}</td>
+      `;
+      ratingsTableBody.appendChild(tr);
+    });
+  }
+
+  renderRatings('all');
+
+  yearFilterRatings.addEventListener('change', () => {
+    renderRatings(yearFilterRatings.value);
+  });
+
+  // ----------------- ส่งออก PDF A4 แนวตั้ง (เหมือนหน้า Listings) -----------------
+  const btnExportRatings = document.getElementById('btnExportPdfRatings');
+  btnExportRatings.addEventListener('click', async () => {
+    const { jsPDF } = window.jspdf;
+    const exportArea = document.getElementById('exportAreaRatings');
+
+    const canvas = await html2canvas(exportArea, {
+      backgroundColor: '#020617',
+      scale: 2,
+      // ไม่ให้ปุ่มส่งออกติดไปใน PDF
+      ignoreElements: (element) => element.id === 'btnExportPdfRatings'
+    });
+
+    const imgData = canvas.toDataURL('image/png');
+    const pdf = new jsPDF('portrait', 'mm', 'a4');   // แนวตั้ง A4 เหมือน listings
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    const margin = 8;                                // margin เท่ากับ listings
+    const availableWidth = pageWidth - margin * 2;
+    const availableHeight = pageHeight - margin * 2;
+
+    let imgWidth = availableWidth;
+    let imgHeight = canvas.height * imgWidth / canvas.width;
+
+    if (imgHeight > availableHeight) {
+      const ratio = availableHeight / imgHeight;
+      imgHeight = availableHeight;
+      imgWidth = imgWidth * ratio;
+    }
+
+    const x = (pageWidth - imgWidth) / 2;
+    const y = (pageHeight - imgHeight) / 2;          // จัดให้อยู่กลางกระดาษ
+
+    pdf.addImage(imgData, 'PNG', x, y, imgWidth, imgHeight);
+    pdf.save('ratings_city_summary_A4_portrait.pdf');
+  });
+</script>
+</body>
+</html>

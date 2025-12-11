@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>คณะผู้จัดทำ · California Airbnb Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="logo-dot"></div>
+      <div class="sidebar-title">
+        ข้อมูลที่พัก California
+        <span class="sidebar-subtitle">Clean Dataset</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">เมนูหลัก</div>
+      <a href="index.html" class="nav-link">
+        <span class="icon">🏠</span>
+        <span>หน้าแรก</span>
+      </a>
+      <a href="listings.html" class="nav-link">
+        <span class="icon">📊</span>
+        <span>จำนวนที่พักตามเมือง</span>
+      </a>
+      <a href="ratings.html" class="nav-link">
+        <span class="icon">⭐</span>
+        <span>เรทติ้งของที่พักตามเมือง</span>
+      </a>
+
+      <div class="nav-label">ข้อมูลเพิ่มเติม</div>
+      <a href="creators.html" class="nav-link active">
+        <span class="icon">👥</span>
+        <span>คณะผู้จัดทำ</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      หน้าแสดงข้อมูลผู้จัดทำโครงงานแดชบอร์ดข้อมูลที่พัก
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content">
+    <header class="top-header">
+      <h1>คณะผู้จัดทำ</h1>
+      <p class="top-desc">
+        ข้อมูลผู้จัดทำเว็บไซต์แดชบอร์ดและการวิเคราะห์ชุดข้อมูล Airbnb California ที่ผ่านการทำความสะอาดแล้ว
+      </p>
+    </header>
+
+    <section class="card">
+      <h2>ข้อมูลผู้จัดทำ</h2>
+      <div class="creators-grid">
+        <div class="creator-card">
+          <div class="creator-name">นายวุฒิพงศ์ นามรินทร์</div>
+          <div class="creator-role">ผู้พัฒนาแดชบอร์ด & จัดการข้อมูล</div>
+          <div class="creator-desc">
+            รับผิดชอบด้านการทำความสะอาดข้อมูล (Data Cleaning), การสรุปตาราง,
+            และการออกแบบโครงสร้างแดชบอร์ดจำนวนที่พักและเรทติ้งของที่พักในแต่ละเมือง
+          </div>
+        </div>
+
+        <div class="creator-card">
+          <div class="creator-name">นางสาวปรินทร แซ่เง่า</div>
+          <div class="creator-role">ผู้ออกแบบ & วิเคราะห์ผลการนำเสนอ</div>
+          <div class="creator-desc">
+            รับผิดชอบด้านการออกแบบหน้าจอ (UI/UX), การจัดรูปแบบกราฟและตาราง,
+            รวมถึงการวิเคราะห์ปัญหาและข้อค้นพบจากข้อมูลเพื่อเตรียมรายงานและสไลด์นำเสนอ
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+</div>
+</body>
+</html>
